@@ -1470,6 +1470,21 @@ em .amk-w__i {
 
 .amk-intro__arch img { scale: 1.12; }
 
+/* Video in de welkomboog (25/11/2026): ligt over de foto en verschijnt pas als ze speelt (scripts.js, deel 19) */
+.amk-intro__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  scale: 1.12;
+  opacity: 0;
+  transition: opacity 1.2s var(--amk-ease);
+  pointer-events: none;
+}
+
+.amk-intro__video.is-playing { opacity: 1; }
+
 .amk-intro__small {
   position: absolute;
   right: 0;
