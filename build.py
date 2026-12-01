@@ -367,6 +367,19 @@ BLOG_AUTHOR_NAME = "Connie"
 BLOG_AUTHOR_LABEL = "je gastvrouw Connie"
 BLOG = [
     dict(
+        slug="kerstcadeau-voor-je-ouders",
+        title="Kerstcadeau voor je ouders: privéwellness | Amakhosi",
+        description="Een kerstcadeau voor je ouders? Geef hen een avond privéwellness in Hamont-Achel: sauna, stoombad en whirlpool voor hen alleen, vanaf €169.",
+        h1="Origineel kerstcadeau voor je ouders: een avond privéwellness in Hamont-Achel",
+        crumb="Kerstcadeau voor je ouders", eyebrow="Cadeau",
+        date="2026-12-01", modified="2026-12-01",
+        image=("6a84993b96d2b224d38addc6.jpg", 2560, 1707),
+        image_alt="Loungebed met Afrikaanse kussens bij de sfeerhaard en de whirlpool van Amakhosi",
+        excerpt="Een origineel kerstcadeau voor je ouders: een avond privéwellness in Hamont-Achel, met sauna, stoombad en whirlpool helemaal voor hen alleen.",
+        related=["wellness-cadeaubon-voor-2", "privesauna-met-overnachting-limburg", "privesauna-met-jacuzzi"],
+        slot="cadeaubon",
+    ),
+    dict(
         slug="wellness-cadeaubon-voor-2",
         title="Wellness cadeaubon voor 2: privésauna als cadeau | Amakhosi",
         description="Op zoek naar een wellness cadeaubon voor 2? Geef privéwellness vanaf €169 of een overnachting in Hamont-Achel. Tips voor Sinterklaas en kerst.",
@@ -468,6 +481,17 @@ FAQ["blog:privesauna-met-jacuzzi"] = [
      "Een arrangement met Finse sauna, stoombad en whirlpool kost € 169 voor 3 uur, € 199 voor 4 uur, € 239 voor 5 uur of € 279 voor 6 uur. Een overnachting kost € 335 (van 20:00 tot 10:00) of € 399 (van 20:00 tot 12:00)."),
     ("Is de wellness geschikt voor een koppel?",
      "Zeker. Er is een whirlpool voor twee, een ruime inloopdouche voor twee personen en een loungebed om samen na te genieten."),
+]
+
+FAQ["blog:kerstcadeau-voor-je-ouders"] = [
+    ("Wat is een origineel kerstcadeau voor je ouders?",
+     "Tijd samen. Met een cadeaubon van Amakhosi geef je je ouders een paar uur privéwellness of een overnachting in Hamont-Achel, met Finse sauna, stoombad en whirlpool voor hen alleen."),
+    ("Wat kost een cadeaubon voor privéwellness?",
+     "De waarde van de bon is de prijs van het arrangement: € 169 (3 uur), € 199 (4 uur), € 239 (5 uur), € 279 (6 uur), € 335 (overnachting van 20:00 tot 10:00) of € 399 (overnachting van 20:00 tot 12:00)."),
+    ("Moeten mijn ouders iets meebrengen?",
+     "Niet veel. Badjassen en handdoeken liggen voor hen klaar, net als douchegel en shampoo. Gratis frisdrank, koffie en thee zijn inbegrepen."),
+    ("Hoe kiezen mijn ouders een moment met de cadeaubon?",
+     "Ze bellen naar +32 (0)469 217 550 of mailen naar info@amakhosi.be met de code van de bon. Amakhosi werkt op afspraak: de dag en het uur worden in overleg vastgelegd."),
 ]
 
 
