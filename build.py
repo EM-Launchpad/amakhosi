@@ -197,7 +197,7 @@ DEALS = [
 FAQ = {
     "home": [
         ("Is de wellness echt volledig privé?",
-         "Ja. Tijdens je arrangement heb je de volledige wellness voor jezelf: de Finse sauna, het stoombad, de whirlpool, de inloopdouche en de lounge. Er zijn geen gedeelde ruimtes en geen andere gasten."),
+         "Ja. Tijdens je arrangement heb je de volledige wellness voor jezelf: de Finse sauna, het stoombad, de whirlpool, de inloopdouche en de lounge. Er zijn geen gedeelde ruimtes en geen andere gasten. Een arrangement is voor maximaal 2 personen."),
         ("Hoe lang kan ik blijven?",
          f"Het kortste arrangement duurt {WELLNESS[0]['time']} ({WELLNESS[0]['name']}, € {WELLNESS[0]['price']}). "
          'Je kiest voor 3, 4, 5 of 6 uur wellness, of voor een overnachting van 20:00 tot 10:00 (14 uur) of van 20:00 tot 12:00 (16 uur). Bekijk alle prijzen op de <a href="/prijslijst">prijslijst</a>.'),
@@ -286,8 +286,9 @@ FAQ["cadeaubon"] = [
 # bevestigde feiten. Meeting 31/10/2026: badjassen liggen klaar, douchegel en
 # shampoo ook; last minute boeken mag. Mail Patrick 15/11/2026: geen badslippers,
 # wel handdoeken (aangepast 23/11/2026). NIET vermelden zolang de klant het niet
-# bevestigt: badslippers, het maximum aantal personen, openingsuren en de
-# geldigheid van de cadeaubon.
+# bevestigt: badslippers, openingsuren en de geldigheid van de cadeaubon.
+# Maximum aantal personen: 2 (Martijn, 02/12/2026), subtiel vermeld in de
+# FAQ-vraag "Is de wellness echt volledig privé?" en onder de vergelijking op /prijslijst.
 FAQ_KLAAR = (
     "Liggen er badjassen en handdoeken klaar?",
     "Ja. Badjassen en handdoeken liggen voor je klaar, net als douchegel en shampoo.")
