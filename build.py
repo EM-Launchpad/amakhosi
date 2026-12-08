@@ -368,6 +368,18 @@ BLOG_AUTHOR_NAME = "Connie"
 BLOG_AUTHOR_LABEL = "je gastvrouw Connie"
 BLOG = [
     dict(
+        slug="eten-en-drinken-in-je-privewellness",
+        title="Eten en drinken in je privéwellness | Amakhosi",
+        description="Eten en drinken in je privéwellness in Hamont-Achel: gratis frisdrank, koffie en thee, en bij te boeken van tapasplank tot champagne (€ 60).",
+        h1="Eten en drinken in je privéwellness: van tapasplank tot champagne",
+        crumb="Eten en drinken", eyebrow="Extra's",
+        date="2026-12-08", modified="2026-12-08",
+        image=("6a84993996d2b224d38ad40e.jpg", 2560, 1677),
+        image_alt="Gekoelde champagne met twee glazen en rode rozen bij de sfeerhaard van Amakhosi",
+        excerpt="Van een royale tapasplank tot gekoelde champagne: dit kan je eten en drinken in je privéwellness bij Amakhosi, en zo bestel je het mee.",
+        related=["privesauna-met-jacuzzi", "privesauna-met-overnachting-limburg", "wellness-cadeaubon-voor-2"],
+    ),
+    dict(
         slug="kerstcadeau-voor-je-ouders",
         title="Kerstcadeau voor je ouders: privéwellness | Amakhosi",
         description="Een kerstcadeau voor je ouders? Geef hen een avond privéwellness in Hamont-Achel: sauna, stoombad en whirlpool voor hen alleen, vanaf €169.",
@@ -493,6 +505,19 @@ FAQ["blog:kerstcadeau-voor-je-ouders"] = [
      "Niet veel. Badjassen en handdoeken liggen voor hen klaar, net als douchegel en shampoo. Gratis frisdrank, koffie en thee zijn inbegrepen."),
     ("Hoe kiezen mijn ouders een moment met de cadeaubon?",
      "Ze bellen naar +32 (0)469 217 550 of mailen naar info@amakhosi.be met de code van de bon. Amakhosi werkt op afspraak: de dag en het uur worden in overleg vastgelegd."),
+]
+
+FAQ["blog:eten-en-drinken-in-je-privewellness"] = [
+    ("Welke dranken zijn inbegrepen bij Amakhosi?",
+     "Frisdrank, koffie en thee zijn gratis tijdens je volledige verblijf. Champagne (€ 60), prosecco (€ 15) en Afrikaanse wijn (€ 13,50) kan je bijboeken."),
+    ("Wat kan ik eten tijdens mijn arrangement?",
+     "Je kiest uit een luxe tapasplank (€ 35), een heerlijke fruitschaal (€ 32,50), een luxe kaasplank met rode wijn (€ 45), snacks en bitterballen (€ 25) of tosti's ham-kaas (€ 12). Bij een overnachting kan je ook een ontbijt voor twee bijboeken (€ 38)."),
+    ("Moet ik een plank vooraf bestellen?",
+     "De luxe tapasplank en de fruitschaal bestel je minstens één dag vooraf. Toch last minute zin in iets lekkers? Bel naar +32 (0)469 217 550, dan bekijken we wat mogelijk is."),
+    ("Zijn er halal of vegetarische opties?",
+     "Ja. Alle gerechten kunnen halal of vegetarisch bereid worden. Geef het door bij je reservatie, samen met eventuele allergieën."),
+    ("Kan de champagne koud klaarstaan bij aankomst?",
+     "Ja. De gekoelde fles champagne kan op verzoek koud geserveerd worden wanneer je aankomt."),
 ]
 
 
