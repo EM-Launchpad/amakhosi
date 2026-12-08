@@ -13,5 +13,7 @@
   "assets": {
     "directory": ".",
     "not_found_handling": "404-page"
-  }
+  },
+  // Nodig voor de previewbuilds van branches (wrangler preview, open beta).
+  "previews": {}
 }
