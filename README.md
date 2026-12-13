@@ -281,6 +281,13 @@ gsm valt daar de topbalk *Koninklijke deals* weg, zodat de agenda meer plaats he
   blogteaser op de home en de link "Blog" in de footer en het mobiele menu niet.
   Op elke publicatiedatum: `python build.py`, publiceren, IndexNow-ping en de sitemap
   opnieuw indienen in Search Console.
+- **IndexNow-ping** (Bing, Yandex, Seznam, Naver): alleen uitvoeren **na** een live deploy,
+  anders worden adressen gemeld die nog niet online staan. De optie bouwt niets.
+  - `python build.py --indexnow`: meldt de adressen uit `sitemap.xml` met `lastmod` van vandaag.
+  - `python build.py --indexnow-alles`: meldt alle adressen uit `sitemap.xml`.
+  - Voeg `--dry-run` toe om eerst alleen de lijst te zien, zonder ping.
+  Het script drukt de statuscode af (200 of 202 is goed). Het sleutelbestand
+  `190b1858d0c348f7b973c446107c3d14.txt` moet blijven staan.
 - **Nakijken vóór de datum**: `python build.py --voorbeeld` (alles) of
   `python build.py --datum=2026-11-09`. Daarna altijd opnieuw `python build.py` zonder optie
   voor je publiceert: die ruimt de blogpagina's op die nog niet gepubliceerd mogen worden.
@@ -290,4 +297,6 @@ gsm valt daar de topbalk *Koninklijke deals* weg, zodat de agenda meer plaats he
 - **Deals**: een deal kan je alleen boeken via de knop op `/koninklijke-deals`. Artikels
   linken voor deals altijd naar `/koninklijke-deals`, nooit naar `/reserveren?deal=...`.
 - CSS en JS staan met een absoluut pad in de pagina's (`/styles.css`, `/scripts.js`), zodat
-  ze ook op `/blog/<slug>` laden.
+  ze ook op `/blog/<slug>` laden. Achter beide staat `?v=` met een korte hash van de inhoud
+  (`ASSET_V` in `build.py`): na een wijziging krijgen ze een nieuwe URL, dus ze mogen een jaar
+  in de browsercache (`_headers`).

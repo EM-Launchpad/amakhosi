@@ -151,6 +151,11 @@
         header.classList.remove('is-hidden');
       }
       root.classList.toggle('amk-lock', open);
+      // Toetsenbordfocus binnen het open menu houden: de rest van de pagina is dan inert
+      $$('.amk > *', doc).forEach(function (el) {
+        if (el !== header && el !== menu && el.tagName !== 'SCRIPT') el.inert = open;
+      });
+      if (header) $$('.amk-topbar, .amk-logo, .amk-nav__call, .amk-nav__phone', header).forEach(function (el) { el.inert = open; });
       if (open) {
         var first = menu.querySelector('a');
         if (first) window.setTimeout(function () { first.focus({ preventScroll: true }); }, 350);
@@ -689,8 +694,14 @@
           (function watch() {
             var frame = box.querySelector('iframe');
             if (frame) {
-              frame.title = 'Cadeaubon van Amakhosi bestellen';
-              frame.addEventListener('load', function () { box.classList.add('is-geladen'); });
+              // Het script van het platform zet later een Engelse titel: altijd terugzetten
+              var t = 'Cadeaubon van Amakhosi bestellen';
+              frame.title = t;
+              frame.addEventListener('load', function () { frame.title = t; box.classList.add('is-geladen'); });
+              if ('MutationObserver' in window) {
+                new MutationObserver(function () { if (frame.title !== t) frame.title = t; })
+                  .observe(frame, { attributes: true, attributeFilter: ['title'] });
+              }
               setTimeout(function () { box.classList.add('is-geladen'); }, 4000);
             } else if (++tries < 40) {
               setTimeout(watch, 150);
@@ -804,6 +815,7 @@
     // Start
     window.addEventListener('scroll', requestScroll, { passive: true });
     window.addEventListener('resize', requestScroll);
-    runScroll();
+    // Eerste meting in het volgende frame: geen geforceerde lay-out tijdens het laden
+    requestScroll();
   });
 })();

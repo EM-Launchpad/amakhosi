@@ -6,6 +6,7 @@
 /koninklijke-deals/ /koninklijke-deals 301
 /reserveren/ /reserveren 301
 /privesauna-pelt-lommel/ /privesauna-pelt-lommel 301
+/privesauna-weert-eindhoven/ /privesauna-weert-eindhoven 301
 /cadeaubon/ /cadeaubon 301
 /blog/ /blog 301
 /blog/eten-en-drinken-in-je-privewellness/ /blog/eten-en-drinken-in-je-privewellness 301
@@ -25,6 +26,7 @@
 /koninklijke-deals.html /koninklijke-deals 301
 /reserveren.html /reserveren 301
 /privesauna-pelt-lommel.html /privesauna-pelt-lommel 301
+/privesauna-weert-eindhoven.html /privesauna-weert-eindhoven 301
 /cadeaubon.html /cadeaubon 301
 /blog.html /blog 301
 /blog/eten-en-drinken-in-je-privewellness.html /blog/eten-en-drinken-in-je-privewellness 301
@@ -72,14 +74,14 @@
 /spa-belgie/ / 301
 /spa-vlaanderen / 301
 /spa-vlaanderen/ / 301
-/spa-budel / 301
-/spa-budel/ / 301
+/spa-budel /privesauna-weert-eindhoven 301
+/spa-budel/ /privesauna-weert-eindhoven 301
 /privesauna-belgie / 301
 /privesauna-belgie/ / 301
 /privesauna-vlaanderen / 301
 /privesauna-vlaanderen/ / 301
-/privesauna-budel / 301
-/privesauna-budel/ / 301
+/privesauna-budel /privesauna-weert-eindhoven 301
+/privesauna-budel/ /privesauna-weert-eindhoven 301
 /index.php/reserveren /reserveren 301
 /index.php/reserveren/ /reserveren 301
 /index.php/impressie /privesauna-wellness-impressie 301

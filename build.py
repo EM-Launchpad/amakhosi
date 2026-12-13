@@ -17,17 +17,26 @@ overeenkomen. Alleen de standaardbibliotheek van Python is nodig.
 Let op: een build met --voorbeeld of --datum is alleen om lokaal na te
 kijken. Bouw daarna opnieuw zonder optie voor je publiceert.
 """
+import hashlib
 import html
 import json
 import math
 import re
 import subprocess
 import sys
+import urllib.error
+import urllib.request
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "src"
+# Versie van styles.css en scripts.js (TECH-07): korte hash van de inhoud als
+# ?v= achter de links. Een nieuwe versie krijgt zo een nieuwe URL, dus beide
+# bestanden mogen een jaar in de browsercache (zie build_headers()).
+ASSET_V = hashlib.sha1((ROOT / "styles.css").read_bytes()
+                       + (ROOT / "scripts.js").read_bytes()).hexdigest()[:8]
 
 SITE = "https://amakhosi.be"
 MEDIA = "https://assets.cdn.filesafe.space/8mwRjKt9TFTVWGHrrl0R/media/"
@@ -65,6 +74,13 @@ FOTO_DIR = ROOT / "assets" / "foto"
 FOTO_URL = "/assets/foto/"
 # Breedtes van de WebP-versies (nooit breder dan het origineel) en van de JPEG voor og:image
 FOTO_BREEDTES = (320, 480, 828, 1200, 1600, 1920)
+# Het logo staat in de header in een kader van 80 tot 110 px breed: daarvoor
+# komen er twee kleinere versies bij.
+LOGO_FOTO = "6a8428d4acc26e1326c1092e.png"
+LOGO_BREEDTES = (160, 240)
+# Lettertypes (Google Fonts), in head() niet-blokkerend geladen
+FONTS_CSS = ("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800"
+             "&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap")
 OG_BREEDTE = 1200
 PHONE_DISPLAY = "+32 (0)469 217 550"
 PHONE_TEL = "+32469217550"
@@ -174,7 +190,7 @@ DEALS = [
         button="Reserveer je winterdag",
         lead="een uur extra wellness",
         meta="doordeweeks 5 uur privéwellness voor €{price}",
-        end="2027-02-28",
+        start="2026-11-01", end="2027-02-28",
     ),
     dict(
         slug="uitslapen", name="Koninklijk Uitslapen", icon="bed",
@@ -187,9 +203,46 @@ DEALS = [
         button="Reserveer je overnachting",
         lead="uitslapen tot 12:00",
         meta="overnachten met uitslapen tot 12:00 voor €{price}",
-        end="2027-03-31",
+        start="2026-11-01", end="2027-03-31",
     ),
 ]
+
+# --------------------------------------------------------------------------
+# Extra's bij een arrangement (/arrangementen: prijscellen via {{EXTRA:<sleutel>}}
+# en het OfferCatalog "#extras" in de JSON-LD, uit dezelfde bron)
+# - price: als tekst met punt ("13.50"); op de site "€ 13,50"
+# - desc: alleen in de JSON-LD (optioneel)
+# --------------------------------------------------------------------------
+EXTRAS = {
+    "romantisch": dict(name="Romantisch pakket", price="40"),
+    "ontbijt": dict(name="Ontbijt voor 2 personen", price="38",
+                    desc="Alleen te boeken bij een overnachting"),
+    "champagne": dict(name="Gekoelde fles champagne", price="60"),
+    "prosecco": dict(name="Gekoelde fles prosecco", price="15"),
+    "wijn": dict(name="Fles Afrikaanse wijn", price="13.50"),
+    "tapas": dict(name="Luxe tapasplank", price="35"),
+    "fruit": dict(name="Heerlijke fruitschaal", price="32.50"),
+    "kaas": dict(name="Luxe kaasplank met rode wijn", price="45"),
+    "snacks": dict(name="Snacks & bitterballen", price="25"),
+    "tosti": dict(name="Tosti's ham-kaas", price="12"),
+}
+
+
+def extra_prijs(key):
+    """Prijs van een extra zoals op de site: "€ 40", "€ 13,50"."""
+    return euro(Decimal(EXTRAS[key]["price"]))
+
+
+def _of(items):
+    """'a, b of c'"""
+    return ", ".join(items[:-1]) + " of " + items[-1] if len(items) > 1 else items[0]
+
+
+def _van_tot(p):
+    """'20:00 – 10:00' -> 'van 20:00 tot 10:00'"""
+    start, end = p["time"].split(" – ")
+    return f"van {start} tot {end}"
+
 
 # --------------------------------------------------------------------------
 # Veelgestelde vragen (HTML + FAQPage-schema uit dezelfde bron)
@@ -212,7 +265,10 @@ FAQ = {
     ],
     "prijslijst": [
         ("Wat kost een privésauna bij Amakhosi?",
-         "Een wellnessarrangement kost €169 voor 3 uur, €199 voor 4 uur, €239 voor 5 uur of €279 voor 6 uur. Een overnachting met aparte slaapsuite kost €335 (20:00 tot 10:00, 14 uur) of €399 (20:00 tot 12:00, 16 uur)."),
+         f"Een privésauna voor 2 personen kost bij Amakhosi vanaf €{min(p['price'] for p in WELLNESS)}. "
+         + "Een wellnessarrangement kost " + _of([f"€{p['price']} voor {p['time']}" for p in WELLNESS]) + ". "
+         + "Een overnachting met aparte slaapsuite kost "
+         + _of([f"€{p['price']} ({p['time'].replace(' – ', ' tot ')}, {p['hours']} uur)" for p in NACHT]) + "."),
         ("Wat is inbegrepen in de prijs?",
          "Het volledig privégebruik van de Finse sauna, het stoombad, de whirlpool, de inloopdouche en de lounge, gratis frisdrank, koffie en thee, smart-tv met sfeerhaard, airco en een gratis privéparkeerplaats met laadpaal. Bij een overnachting hoort daar een aparte slaapsuite met inloopdouche bij."),
         ("Kan ik extra's bijboeken?",
@@ -244,20 +300,9 @@ FAQ = {
         ("Wanneer is Amakhosi open?",
          "Amakhosi werkt op afspraak. In de online agenda zie je welke momenten nog vrij zijn."),
         ("Waar kan ik parkeren?",
-         "Je parkeert gratis op je eigen privéparkeerplaats, direct bij de ingang. Er is ook een laadpaal voor elektrische wagens."),
+         "Je parkeert gratis op je eigen privéparkeerplaats, direct bij de ingang. Er is ook een laadpaal voor elektrische auto's."),
     ],
 }
-
-
-def _of(items):
-    """'a, b of c'"""
-    return ", ".join(items[:-1]) + " of " + items[-1] if len(items) > 1 else items[0]
-
-
-def _van_tot(p):
-    """'20:00 – 10:00' -> 'van 20:00 tot 10:00'"""
-    start, end = p["time"].split(" – ")
-    return f"van {start} tot {end}"
 
 
 # /cadeaubon (SEO-plan A4, 12/11/2026): alleen feiten die al op de site staan.
@@ -289,9 +334,17 @@ FAQ["cadeaubon"] = [
 # bevestigt: badslippers, openingsuren en de geldigheid van de cadeaubon.
 # Maximum aantal personen: 2 (Martijn, 02/12/2026), subtiel vermeld in de
 # FAQ-vraag "Is de wellness echt volledig privé?" en onder de vergelijking op /prijslijst.
-FAQ_KLAAR = (
-    "Liggen er badjassen en handdoeken klaar?",
-    "Ja. Badjassen en handdoeken liggen voor je klaar, net als douchegel en shampoo.")
+# Ronde 13/12/2026 (C4): de zoekvorm "wat neem je mee" in plaats van FAQ_KLAAR.
+# Badkleding en badslippers pas vermelden als de klant ze bevestigt.
+FAQ_MEENEMEN = (
+    "Wat neem ik mee naar de privésauna?",
+    "Bijna niets. Badjassen en handdoeken liggen voor je klaar, net als douchegel en shampoo. "
+    "Frisdrank, koffie en thee zijn gratis tijdens je verblijf.")
+# C5: maximum 2 personen als eigen vraag (zoekintentie "privésauna voor 2").
+FAQ_PERSONEN = (
+    "Voor hoeveel personen is een arrangement?",
+    "Elk arrangement is voor maximaal 2 personen: ideaal voor een koppel, of voor jou en een goede vriend "
+    "of vriendin. De volledige wellness is dan van jullie alleen.")
 
 
 def faq_last_minute(agenda):
@@ -302,7 +355,7 @@ def faq_last_minute(agenda):
 
 FAQ_NEDERLAND = (
     "Kan ik vanuit Nederland online reserveren?",
-    "Ja. Vul in de online agenda je gsm-nummer in met landcode, bijvoorbeeld +31 6 12345678. "
+    "Ja. Vul in de online agenda je mobiele nummer (gsm-nummer) in met landcode, bijvoorbeeld +31 6 12345678. "
     "Telefonisch reserveren kan ook, op " + PHONE_DISPLAY + ".")
 FAQ_KORTST = (
     "Wat is het kortste arrangement?",
@@ -310,38 +363,89 @@ FAQ_KORTST = (
     f"Je kan ook {_of([p['time'].split()[0] for p in WELLNESS[1:]])} uur blijven, of overnachten. "
     'Alle prijzen staan op de <a href="/prijslijst">prijslijst</a>.')
 
-FAQ["home"][4:4] = [FAQ_KLAAR]
+FAQ["home"][4:4] = [FAQ_MEENEMEN]
 FAQ["home"][-1:-1] = [faq_last_minute('<a href="/reserveren">online agenda</a>'), FAQ_NEDERLAND]
 FAQ["reserveren"][3:3] = [FAQ_KORTST, faq_last_minute("online agenda hierboven")]
+FAQ_CADEAU = None
 if GIFTCARD_ID:
-    FAQ["home"][-1:-1] = [(
+    FAQ_CADEAU = (
         "Kan ik een arrangement cadeau doen?",
         f"Ja, met een cadeaubon. De waarde van de bon is de prijs van het arrangement, van € {WELLNESS[0]['price']} "
         f"({WELLNESS[0]['time']}) tot € {NACHT[-1]['price']} (overnachting tot {NACHT[-1]['time'].split(' – ')[1]}). "
         "Je bestelt en betaalt online en de bon komt met een unieke code per mail. "
-        'Bekijk de <a href="/cadeaubon">cadeaubon</a>.')]
+        'Bekijk de <a href="/cadeaubon">cadeaubon</a>.')
+    FAQ["home"][-1:-1] = [FAQ_CADEAU]
     FAQ["reserveren"][5:5] = [(
         "Ik heb een cadeaubon. Hoe reserveer ik?",
         "Bel ons op " + PHONE_DISPLAY + " of mail naar " + EMAIL + " en geef de code van de bon door. "
         "Dan leggen we samen de dag en het uur vast.")]
-FAQ["reserveren"][-2:-2] = [FAQ_KLAAR]
+FAQ["reserveren"][-2:-2] = [FAQ_MEENEMEN]
+
+
+def _voor(lijst, vraag, nieuw):
+    """Zet de vragen in nieuw vóór de vraag met deze tekst."""
+    i = [q for q, _ in lijst].index(vraag)
+    lijst[i:i] = nieuw
+
+
+# Ronde 13/12/2026: extra vragen, alleen met feiten uit build.py en src/.
+# C6: jacuzzi als zoekwoord (zelfde uitleg als in blog:privesauna-met-jacuzzi).
+FAQ["home"][1:1] = [(
+    "Heeft Amakhosi een jacuzzi?",
+    "Ja. Er is een zeer ruime whirlpool voor twee, wat veel mensen een jacuzzi of bubbelbad noemen. Ze staat "
+    "binnen, naast de Finse sauna en het stoombad, en is tijdens je arrangement volledig privé. Tips lees je in "
+    '<a href="/blog/privesauna-met-jacuzzi">privésauna met jacuzzi voor twee</a>.')]
+# C7: huisregels, letterlijk uit de algemene voorwaarden (deel 7).
+_voor(FAQ["home"], "Waar ligt Amakhosi?", [(
+    "Zijn er huisregels?",
+    "Een paar: neem een douche voor je de sauna, het stoombad of de whirlpool gebruikt, gebruik in de sauna altijd "
+    "een handdoek, en neem geen glas mee in of rond de whirlpool. Binnen roken mag niet, ook niet elektronisch. "
+    'Buiten is een rookplek. Alles staat in de <a href="/algemene-voorwaarden">algemene voorwaarden</a>.')])
+# C5 en C2: personen, betalen en annuleren (algemene voorwaarden 3.1, 3.3, 4.1 en 4.2).
+# Termijnen, kosten en betaalmethodes pas vermelden als de klant ze bevestigt.
+FAQ["prijslijst"][1:1] = [FAQ_PERSONEN]
+_voor(FAQ["prijslijst"], "Hoe reserveer ik?", [
+    ("Hoe betaal ik?",
+     "Reserveer je online, dan betaal je online, meteen bij het reserveren. Alle prijzen zijn in euro, inclusief btw."),
+    ("Kan ik annuleren of mijn datum verplaatsen?",
+     "Neem contact op via " + EMAIL + " of " + PHONE_DISPLAY + ". Een andere datum kan in overleg, als er plaats "
+     'is. Alles staat in de <a href="/algemene-voorwaarden">algemene voorwaarden</a>.'),
+])
+# C13: romantische verrassing (tekst van /arrangementen, prijzen uit EXTRAS).
+FAQ["arrangementen"][0:0] = [(
+    "Kan ik een romantische verrassing laten klaarzetten?",
+    f"Ja, met het romantisch pakket (€ {EXTRAS['romantisch']['price'].replace('.', ',')}). Je kiest uit rozenblaadjes en kaarsjes, of drie "
+    "rode rozen met heerlijke Belgische bonbons. Alles staat klaar vóór je aankomt. Vul aan met een gekoelde fles "
+    f"champagne (€ {EXTRAS['champagne']['price'].replace('.', ',')}), op verzoek koud klaar bij aankomst.")]
 
 # Plaatspagina /privesauna-pelt-lommel (SEO-plan A13): geen reistijden of afstanden
 FAQ["pelt-lommel"] = [
     ("Waar ligt Amakhosi?",
      "In de Watertorenstraat 64 in 3930 Hamont-Achel, op de grens van Belgisch en Nederlands Limburg. "
      "Je parkeert gratis op je eigen privéparkeerplaats, direct bij de ingang, met een laadpaal voor "
-     "elektrische wagens."),
+     "elektrische auto's."),
     ("Wat kost een privésauna bij Amakhosi?",
      "Privéwellness kost " + _of([f"€ {p['price']} voor {p['time']}" for p in WELLNESS]) + ". Een overnachting kost "
      + _of([f"€ {p['price']} ({_van_tot(p)})" for p in NACHT]) + "."),
     ("Is de wellness echt alleen voor ons?",
      "Ja. Tijdens je arrangement heb je de Finse sauna, het stoombad, de whirlpool, de inloopdouche en de "
      "lounge voor jezelf. Er zijn geen gedeelde ruimtes en geen andere gasten."),
-    ("Moet ik een badjas of handdoeken meebrengen?",
-     "Nee. Badjassen en handdoeken liggen voor je klaar, net als douchegel en shampoo."),
+    FAQ_PERSONEN,
+    FAQ_MEENEMEN,
     faq_last_minute('<a href="/reserveren">online agenda</a>'),
 ]
+
+# Plaatspagina /privesauna-weert-eindhoven (ronde 13/12/2026, C1): zelfde opbouw als
+# Pelt/Lommel. Geen afstanden, reistijden of betaalmethodes (niet bevestigd).
+FAQ["nederland"] = [
+    FAQ_NEDERLAND,
+    ("Waar ligt Amakhosi?",
+     "In de Watertorenstraat 64 in 3930 Hamont-Achel, in Belgisch Limburg, op de grens met Nederlands Limburg. "
+     "Je parkeert gratis op je eigen privéparkeerplaats, direct bij de ingang, met een laadpaal voor "
+     "elektrische auto's."),
+    FAQ_PERSONEN,
+    FAQ_MEENEMEN,
+] + ([FAQ_CADEAU] if FAQ_CADEAU else [])
 
 # --------------------------------------------------------------------------
 # Blog (/blog en /blog/<slug>)
@@ -402,7 +506,7 @@ BLOG = [
         image=("6a84993996d2b224d38ad40e.jpg", 2560, 1677),
         image_alt="Gekoelde champagne met twee glazen bij de sfeerhaard van Amakhosi",
         excerpt="Tijd samen cadeau doen: zo kies, bestel en geef je een wellness cadeaubon van Amakhosi, van 3 uur privéwellness tot een overnachting.",
-        related=["privesauna-in-de-winter", "privesauna-met-overnachting-limburg", "privesauna-met-jacuzzi"],
+        related=["kerstcadeau-voor-je-ouders", "privesauna-in-de-winter", "privesauna-met-overnachting-limburg"],
         slot="cadeaubon",
     ),
     dict(
@@ -430,7 +534,7 @@ BLOG = [
         image=("6a849936b71315ed5245054d.jpg", 2048, 1365),
         image_alt="Slaapsuite van Amakhosi met tweepersoonsbed en Afrikaans beddengoed",
         excerpt="Sauna, stoombad en whirlpool de hele avond, slapen in je eigen suite en 's ochtends nog nagenieten. Zo verloopt een overnachting bij Amakhosi in Hamont-Achel.",
-        related=["privesauna-in-de-winter", "privesauna-met-jacuzzi", "wellness-cadeaubon-voor-2"],
+        related=["privesauna-in-de-winter", "privesauna-met-jacuzzi", "eten-en-drinken-in-je-privewellness"],
     ),
     dict(
         slug="privesauna-met-jacuzzi",
@@ -442,7 +546,7 @@ BLOG = [
         image=("6a84993662d4d706d4110075.jpg", 2048, 1292),
         image_alt="Privé-wellnessruimte van Amakhosi met ronde whirlpool, zebramuur en doorkijk naar het stoombad",
         excerpt="Een privésauna met jacuzzi, alleen voor jullie twee: zo combineer je Finse sauna, stoombad en whirlpool en kies je hoeveel tijd je neemt.",
-        related=["privesauna-met-overnachting-limburg", "privesauna-in-de-winter"],
+        related=["privesauna-met-overnachting-limburg", "privesauna-in-de-winter", "eten-en-drinken-in-je-privewellness"],
     ),
 ]
 
@@ -569,8 +673,8 @@ def arrangementen_description():
 PAGES = [
     dict(
         key="home", src="index.html", out="index.html", path="/",
-        title="Privésauna & Wellness Hamont-Achel | Amakhosi",
-        description="Luxe privésauna & wellness in Hamont-Achel: Finse sauna, stoombad, whirlpool en overnachting voor twee. Koninklijk genieten in alle privacy. Reserveer online!",
+        title="Privésauna & wellness in Hamont-Achel, Limburg | Amakhosi",
+        description="Luxe privésauna in Hamont-Achel (Limburg): Finse sauna, stoombad, whirlpool (jacuzzi) en overnachting voor twee. Helemaal privé. Reserveer online.",
         image=("6a84993662d4d706d4110075.jpg", 2048, 1292),
         image_alt="Privé-wellnessruimte van Amakhosi met whirlpool en zebramuur",
         faq="home",
@@ -578,7 +682,7 @@ PAGES = [
     dict(
         key="impressie", src="impressie.html", out="privesauna-wellness-impressie.html",
         path="/privesauna-wellness-impressie", crumb="Impressie",
-        title="Sfeerimpressie privésauna & wellness | Amakhosi Hamont-Achel",
+        title="Foto's privésauna & faciliteiten | Amakhosi Hamont-Achel",
         description="Ontdek de sfeer van Amakhosi: Finse sauna, stoombad, whirlpool voor twee, lounge met sfeerhaard en slaapsuite, in warme Afrikaanse stijl. Bekijk de foto's.",
         image=("6a84993b96d2b224d38addc6.jpg", 2560, 1707),
         image_alt="Lounge met loungebed, sfeerhaard en whirlpool bij Amakhosi",
@@ -587,7 +691,7 @@ PAGES = [
     dict(
         key="arrangementen", src="arrangementen.html", out="arrangementen.html",
         path="/arrangementen", crumb="Arrangementen",
-        title="Wellness arrangementen & extra's | Amakhosi Hamont-Achel",
+        title="Wellness arrangementen privésauna & extra's | Amakhosi",
         description=arrangementen_description(),
         image=("6a84993996d2b224d38ad40e.jpg", 2560, 1677),
         image_alt="Fles champagne met twee glazen bij de sfeerhaard",
@@ -596,7 +700,7 @@ PAGES = [
     dict(
         key="prijslijst", src="prijslijst.html", out="prijslijst.html",
         path="/prijslijst", crumb="Prijslijst",
-        title="Prijzen privésauna & overnachting | Amakhosi Hamont-Achel",
+        title=f"Prijzen privésauna Hamont-Achel: vanaf €{min(p['price'] for p in WELLNESS)} | Amakhosi",
         description="Prijslijst Amakhosi: privéwellness van €169 (3 uur) tot €279 (6 uur). Overnachting met aparte slaapsuite vanaf €335. Helemaal privé in Hamont-Achel.",
         image=("6a84993bd1abe28fc98f8e6d.jpg", 2560, 1707),
         image_alt="Whirlpool met warm oranje verlichting",
@@ -606,7 +710,7 @@ PAGES = [
     dict(
         key="deals", src="koninklijke-deals.html", out="koninklijke-deals.html",
         path="/koninklijke-deals", crumb="Koninklijke deals",
-        title="Koninklijke deals & acties | Amakhosi Hamont-Achel",
+        title="Koninklijke deals: privésauna-acties | Amakhosi Hamont-Achel",
         description=deals_description(),
         image=("6a846eb24aaffc55cd792746.jpg", 1024, 784),
         image_alt="Loungebed versierd met een hart van rozenblaadjes",
@@ -627,15 +731,30 @@ PAGES = [
     dict(
         key="pelt-lommel", src="pelt-lommel.html", out="privesauna-pelt-lommel.html",
         path="/privesauna-pelt-lommel", crumb="Privésauna bij Pelt en Lommel",
-        title="Privésauna vlak bij Pelt, Lommel, Bree en Bocholt | Amakhosi",
-        description=(f"Privésauna in Hamont-Achel, vlak bij Pelt, Lommel, Bree en Bocholt. Finse sauna, "
+        title="Privésauna in Noord-Limburg, bij Pelt en Lommel | Amakhosi",
+        description=(f"Privésauna in Noord-Limburg: in Hamont-Achel, vlak bij Pelt, Lommel, Bree en Bocholt. Finse sauna, "
                      f"stoombad en whirlpool helemaal privé, vanaf €{WELLNESS[0]['price']} voor "
                      f"{WELLNESS[0]['time']}."),
         image=("6a84993bd1abe28fc98f8e6d.jpg", 2560, 1707),
         image_alt="Whirlpool met warme verlichting en sfeerhaard bij Amakhosi in Hamont-Achel",
         faq="pelt-lommel",
     ),
+    # Plaatspagina voor Nederlandse bezoekers (ronde 13/12/2026, C1/NL-1). Zelfde
+    # opbouw als pelt-lommel, geen tabel. /privesauna-budel en /spa-budel wijzen
+    # hierheen (OLD_REDIRECTS). "privé sauna" (twee woorden) alleen in de title (NL-5).
+    dict(
+        key="nederland", src="nederland.html", out="privesauna-weert-eindhoven.html",
+        path="/privesauna-weert-eindhoven", crumb="Privésauna vanuit Nederland",
+        title="Privé sauna bij Weert, Budel en Eindhoven | Amakhosi",
+        description=(f"Privésauna in Hamont-Achel, net over de grens bij Budel, Weert en Eindhoven. Finse sauna, "
+                     f"stoombad en whirlpool helemaal privé, vanaf €{WELLNESS[0]['price']} voor "
+                     f"{WELLNESS[0]['time']}."),
+        image=("6a84993662d4d706d4110075.jpg", 2048, 1292),
+        image_alt="Privé-wellnessruimte van Amakhosi met whirlpool",
+        faq="nederland",
+    ),
 ]
+assert len(PAGES[-1]["description"]) <= 160, "meta description nederland te lang"
 
 LEGAL_PAGES = [
     dict(
@@ -651,8 +770,8 @@ LEGAL_PAGES = [
         path="/privacybeleid", crumb="Privacybeleid", legal=True,
         title="Privacybeleid | Amakhosi privésauna Hamont-Achel",
         description="Hoe Amakhosi met je persoonsgegevens omgaat: welke gegevens we verzamelen bij een reservatie, waarom, met wie we ze delen, hoe lang we ze bewaren en je rechten.",
-        image=("6a84993a62d4d706d41100e9.jpg", 1620, 2560),
-        image_alt="Stoombad van Amakhosi met kaarslicht",
+        image=("6a8435f545dbba232fa5362a.jpg", 2048, 1365),
+        image_alt="Finse sauna met verlichte banken en handdoeken",
     ),
 ]
 if GIFTCARD_ID:
@@ -716,7 +835,14 @@ GALLERY = [
     ("6a8435f545dbba232fa5362a.jpg", 2048, 1365, "Finse sauna met verlichte banken en handdoeken"),
 ]
 
-AREAS = ["Hamont-Achel", "Pelt", "Lommel", "Bree", "Peer", "Budel", "Weert", "Eindhoven"]
+# Gemeenten in de buurt: (naam, land). Op de home als tekst (alleen de naam),
+# in de JSON-LD als areaServed met het land erbij.
+AREAS = [
+    ("Hamont-Achel", "BE"), ("Pelt", "BE"), ("Lommel", "BE"), ("Bree", "BE"),
+    ("Bocholt", "BE"), ("Peer", "BE"),
+    ("Budel", "NL"), ("Weert", "NL"), ("Eindhoven", "NL"),
+]
+LANDEN = {"BE": "België", "NL": "Nederland"}
 
 
 # --------------------------------------------------------------------------
@@ -751,7 +877,8 @@ SIZES = {
     "logo": "(max-width: 380px) 80px, (max-width: 999px) 92px, 110px",
     "logo-voet": "190px",
     # Achtergrond van de hero op de andere pagina's (en de blogartikels)
-    "paginahero": "(max-width: 999px) 1200px, 106vw",
+    # Onder de donkere overlay valt het verschil tussen 1600w en 1920w op een gsm niet op
+    "paginahero": "(max-width: 559px) 820px, (max-width: 999px) 1200px, 106vw",
     # Boogfoto's naast tekst (home: welkom met de kleine foto, impressie: verhaal)
     "boog": "(max-width: 559px) 150vw, (max-width: 999px) 800px, (max-width: 1279px) 66vw, 810px",
     "klein": "(max-width: 559px) 38vw, 210px",
@@ -788,7 +915,8 @@ def foto_breedtes(f):
     """Breedtes waarin beelden.py een foto maakt: nooit breder dan het origineel
     (een smaller origineel krijgt zijn eigen breedte als grootste versie)."""
     w = FOTOS[f][1]
-    breedtes = [b for b in FOTO_BREEDTES if b < w]
+    kandidaten = (LOGO_BREEDTES + FOTO_BREEDTES) if f == LOGO_FOTO else FOTO_BREEDTES
+    breedtes = [b for b in kandidaten if b < w]
     if min(w, FOTO_BREEDTES[-1]) not in breedtes:
         breedtes.append(min(w, FOTO_BREEDTES[-1]))
     return breedtes
@@ -811,6 +939,28 @@ def og_fotos():
     """Foto's die als og:image dienen (hoofdbeeld van een pagina of artikel):
     daarvan maakt beelden.py ook een JPEG."""
     return {p["image"][0] for p in PAGES} | {a["image"][0] for a in BLOG}
+
+
+# Uitsneden (center-crop, JPEG) van de blogbeelden voor BlogPosting.image:
+# Google raadt voor artikels 16:9, 4:3 en 1:1 aan, minstens 1200 px breed.
+BLOG_CROPS = [(1200, 675), (1200, 900), (1200, 1200)]
+
+
+def blog_crop_fotos():
+    return {a["image"][0] for a in BLOG}
+
+
+def foto_crop_bestand(f, w, h):
+    return f"{FOTOS[f][0]}-{w}x{h}.jpg"
+
+
+def blog_crops(f):
+    """ImageObjects van de uitsneden van een blogbeeld, of [] als ze (nog) niet
+    allemaal in assets/foto/ staan (beelden.py)."""
+    if f not in FOTOS or not all((FOTO_DIR / foto_crop_bestand(f, w, h)).is_file() for w, h in BLOG_CROPS):
+        return []
+    return [{"@type": "ImageObject", "url": absoluut(FOTO_URL + foto_crop_bestand(f, w, h)),
+             "width": w, "height": h} for w, h in BLOG_CROPS]
 
 
 def foto_klaar(f, ext="webp"):
@@ -1005,7 +1155,7 @@ def compare_table():
         )
         body += f'<tr><th scope="row">{label}</th>{tds}</tr>'
     return f"""
-        <div class="amk-compare-wrap" data-amk-reveal>
+        <div class="amk-compare-wrap" data-amk-reveal tabindex="0" role="region" aria-label="Vergelijking van de arrangementen">
           <table class="amk-compare">
             <caption class="amk-sr-only">Vergelijking van de arrangementen van Amakhosi</caption>
             <thead><tr><td></td>{head}</tr></thead>
@@ -1259,7 +1409,10 @@ def blog_teaser():
 
 def blog_related(a):
     """'Lees ook' onder een artikel: alleen artikels die al gepubliceerd zijn."""
-    items = [BLOG_BY_SLUG[s] for s in a["related"] if s in BLOG_SLUGS_LIVE and s != a["slug"]][:3]
+    items = [BLOG_BY_SLUG[s] for s in a["related"] if s in BLOG_SLUGS_LIVE and s != a["slug"]]
+    # Aanvullen tot 3 met de nieuwste gepubliceerde artikels (TECH-03), zonder dubbels.
+    items += [b for b in BLOG_LIVE if b["slug"] != a["slug"] and b not in items]
+    items = items[:3]
     if not items:
         return ""
     return f"""
@@ -1410,19 +1563,37 @@ def business_node():
         "geo": {"@type": "GeoCoordinates", "latitude": 51.242986, "longitude": 5.533069},
         "hasMap": GOOGLE_MAPS,
         "sameAs": [FACEBOOK, INSTAGRAM] + LISTINGS,
-        "areaServed": [{"@type": "City", "name": c} for c in AREAS],
+        "areaServed": [
+            {"@type": "City", "name": n, "containedInPlace": {"@type": "Country", "name": LANDEN[c]}}
+            for n, c in AREAS
+        ],
         "amenityFeature": [
             {"@type": "LocationFeatureSpecification", "name": n, "value": True}
             for n in ("Finse sauna", "Stoombad", "Whirlpool voor twee", "Inloopdouche",
                       "Loungebed", "Smart-tv met sfeerhaard", "Airconditioning",
-                      "Aparte slaapsuite", "Gratis privéparking", "Laadpaal voor elektrische wagens")
+                      "Aparte slaapsuite", "Gratis privéparking", "Laadpaal voor elektrische auto's")
         ],
         "hasOfferCatalog": {
             "@type": "OfferCatalog",
+            "@id": SITE + "/#arrangementen",
             "name": "Arrangementen Amakhosi",
             "itemListElement": offers(),
         },
     }
+
+
+# Vraag (zonder HTML) -> sleutel van de pagina die ze als FAQPage-schema draagt:
+# de eerste pagina in PAGES-volgorde met die vraag. Gevuld vóór de paginalus.
+FAQ_SCHEMA_OWNER = {}
+
+
+def faq_schema_owner():
+    out = {}
+    for p in PAGES:
+        if p.get("faq"):
+            for q, _ in FAQ[p["faq"]]:
+                out.setdefault(strip_tags(q), p["key"])
+    return out
 
 
 def jsonld(page):
@@ -1488,7 +1659,8 @@ def jsonld(page):
             "@id": url + "#artikel",
             "headline": a["h1"],
             "description": page["description"],
-            "image": {"@type": "ImageObject", "url": img, "width": img_w, "height": img_h},
+            "image": blog_crops(a["image"][0]) + [
+                {"@type": "ImageObject", "url": img, "width": img_w, "height": img_h}],
             "datePublished": iso_time(a["date"]),
             "dateModified": iso_time(a["modified"]),
             "inLanguage": "nl-BE",
@@ -1500,22 +1672,51 @@ def jsonld(page):
                        "worksFor": {"@id": SITE + "/#business"}},
             "publisher": {"@id": SITE + "/#business"},
         })
-    if page.get("faq"):
+    # FAQPage: alleen de vragen waarvan deze pagina de eigenaar is (FAQ_SCHEMA_OWNER),
+    # zodat dezelfde vraag maar op één pagina als schema staat. De zichtbare FAQ blijft.
+    faq_items = [(q, a) for q, a in FAQ[page["faq"]]
+                 if FAQ_SCHEMA_OWNER.get(strip_tags(q), page["key"]) == page["key"]] if page.get("faq") else []
+    if faq_items:
         graph.append({
             "@type": "FAQPage",
             "@id": url + "#faq",
             "mainEntity": [
                 {"@type": "Question", "name": strip_tags(q),
                  "acceptedAnswer": {"@type": "Answer", "text": strip_tags(a)}}
-                for q, a in FAQ[page["faq"]]
+                for q, a in faq_items
             ],
         })
     if page.get("offers"):
+        # Eén catalogus: die van het bedrijf (hasOfferCatalog), niet nog eens apart.
+        webpage["mainEntity"] = {"@id": SITE + "/#arrangementen"}
+    if page["key"] == "deals" and DEALS_LIVE:
+        # Alleen lopende deals (DEALS_LIVE): na de einddatum valt een deal vanzelf weg.
         graph.append({
             "@type": "OfferCatalog",
-            "@id": url + "#prijzen",
-            "name": "Prijslijst Amakhosi",
-            "itemListElement": offers(),
+            "@id": url + "#deals",
+            "name": "Koninklijke deals",
+            "itemListElement": [
+                {"@type": "Offer", "name": d["name"], "description": strip_tags(d["text"]),
+                 "price": str(d["price"]), "priceCurrency": "EUR",
+                 "validFrom": d["start"], "validThrough": d["end"],
+                 "url": url, "availability": "https://schema.org/InStock",
+                 "offeredBy": {"@id": SITE + "/#business"}}
+                for d in DEALS_LIVE
+            ],
+        })
+        webpage["mainEntity"] = {"@id": url + "#deals"}
+    if page["key"] == "arrangementen":
+        graph.append({
+            "@type": "OfferCatalog",
+            "@id": url + "#extras",
+            "name": "Extra's bij je arrangement",
+            "itemListElement": [
+                {"@type": "Offer", "price": e["price"], "priceCurrency": "EUR",
+                 "url": SITE + "/arrangementen",
+                 **({"description": e["desc"]} if e.get("desc") else {}),
+                 "itemOffered": {"@type": "Product", "name": e["name"]}}
+                for e in EXTRAS.values()
+            ],
         })
     if page.get("gallery"):
         graph.append({
@@ -1527,6 +1728,7 @@ def jsonld(page):
                 for g, alt in ((foto_groot(f, w, h), alt) for f, w, h, alt in GALLERY)
             ],
         })
+        webpage["mainEntity"] = {"@id": url + "#galerij"}
     data = {"@context": "https://schema.org", "@graph": graph}
     return json.dumps(data, ensure_ascii=False, indent=2)
 
@@ -1553,7 +1755,9 @@ def head(page):
         # 404-pagina (AMAS-5): niet indexeren, geen canonical of hreflang
         # (ze wordt op elk onbekend adres getoond).
         seo = '<meta name="robots" content="noindex, follow">'
+        og_url_tag = ""
     else:
+        og_url_tag = f'\n  <meta property="og:url" content="{url}">'
         seo = (f'<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">'
                f'\n  <link rel="canonical" href="{url}">'
                f'\n  <link rel="alternate" hreflang="nl-BE" href="{url}">'
@@ -1581,8 +1785,7 @@ def head(page):
   <meta property="og:locale" content="nl_BE">
   <meta property="og:site_name" content="Amakhosi">
   <meta property="og:title" content="{esc(page["title"])}">
-  <meta property="og:description" content="{esc(page["description"])}">
-  <meta property="og:url" content="{url}">
+  <meta property="og:description" content="{esc(page["description"])}">{og_url_tag}
   <meta property="og:image" content="{og_url}">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="{w}">
@@ -1592,6 +1795,7 @@ def head(page):
   <meta name="twitter:title" content="{esc(page["title"])}">
   <meta name="twitter:description" content="{esc(page["description"])}">
   <meta name="twitter:image" content="{og_url}">
+  <meta name="twitter:image:alt" content="{esc(page["image_alt"])}">
 
   <!-- ===== Snelheid: hoofdbeeld & lettertypes vroeg laden =====
        De preload krijgt in responsive_images() dezelfde srcset en sizes als het hoofdbeeld. -->
@@ -1599,10 +1803,14 @@ def head(page):
   <link rel="preconnect" href="https://assets.cdn.filesafe.space" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>{extra}
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+  <!-- Lettertypes niet-blokkerend: eerst tekst in het reservelettertype, dan de wissel (display=swap).
+       media="print" geeft het stylesheet een lage prioriteit, zodat het niet concurreert met het hoofdbeeld;
+       rel="preload" as="style" haalde het met hoge prioriteit op en gaf in Lighthouse een tragere LCP. -->
+  <link rel="stylesheet" href="{FONTS_CSS}" media="print" onload="this.onload=null;this.media='all'">
+  <noscript><link rel="stylesheet" href="{FONTS_CSS}"></noscript>
 
   <!-- ===== Gedeelde stijlen (absoluut pad, ook voor /blog/<slug>) ===== -->
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/styles.css?v={ASSET_V}">
 
   <!-- ===== Favicon: vierkant embleem uit het logo (SEO-plan A11) ===== -->
   <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
@@ -1677,8 +1885,13 @@ def render(text, page):
             return FACEBOOK
         if token == "INSTAGRAM":
             return INSTAGRAM
+        if token.startswith("EXTRA:"):
+            return extra_prijs(token.split(":", 1)[1])
+        if token == "VANAF":
+            return str(min(p["price"] for p in WELLNESS))
         if token == "AREAS":
-            return ", ".join(AREAS[1:-1]) + " en " + AREAS[-1]
+            namen = [n for n, _ in AREAS]
+            return ", ".join(namen[1:-1]) + " en " + namen[-1]
         if token.startswith("PARTIAL:"):
             return render((SRC / "partials" / (token.split(":")[1] + ".html")).read_text(encoding="utf-8"), page)
         if token == "NAV":
@@ -1767,7 +1980,7 @@ def build_page(page):
      EINDE GHL-PLAKBLOK
      ===================================================================== -->
 
-<script src="/scripts.js" defer></script>
+<script src="/scripts.js?v={ASSET_V}" defer></script>
 </body>
 </html>
 """
@@ -1801,8 +2014,12 @@ def changed_on(out, content):
         old = _git("show", f"HEAD:{out}")
     except OSError:
         return None
-    new = content.encode("utf-8").replace(b"\r\n", b"\n")
-    if old.returncode != 0 or old.stdout.replace(b"\r\n", b"\n") != new:
+    def norm(b):
+        # Alleen een nieuwe ?v= van styles.css/scripts.js (TECH-07) is geen
+        # wijziging van de pagina zelf.
+        return re.sub(rb"\?v=[0-9a-f]{8}", b"", b.replace(b"\r\n", b"\n"))
+    new = norm(content.encode("utf-8"))
+    if old.returncode != 0 or norm(old.stdout) != new:
         return PUBLISH_DATE.isoformat()
     d = _git("log", "-1", "--format=%cs", "--", out).stdout.decode().strip()
     return d or None
@@ -1820,6 +2037,15 @@ def sitemap_lastmod(p):
     return lastmod
 
 
+def sitemap_image(p):
+    """Foto voor de image-sitemap. /reserveren (booking) toont alleen het
+    boekingssysteem en geen foto, dus daar geen <image:image> (TECH-08)."""
+    if p.get("booking"):
+        return ""
+    return f"""
+    <image:image><image:loc>{absoluut(foto_groot(p["image"][0])[0])}</image:loc></image:image>"""
+
+
 def build_sitemap():
     urls = "".join(
         f"""
@@ -1827,8 +2053,7 @@ def build_sitemap():
     <loc>{SITE}{p["path"]}</loc>
     <lastmod>{sitemap_lastmod(p)}</lastmod>
     <changefreq>{p.get("changefreq") or ("weekly" if p["key"] in ("home", "deals") else ("yearly" if p.get("legal") else "monthly"))}</changefreq>
-    <priority>{p.get("priority") or ("1.0" if p["key"] == "home" else ("0.3" if p.get("legal") else "0.8"))}</priority>
-    <image:image><image:loc>{absoluut(foto_groot(p["image"][0])[0])}</image:loc></image:image>
+    <priority>{p.get("priority") or ("1.0" if p["key"] == "home" else ("0.3" if p.get("legal") else "0.8"))}</priority>{sitemap_image(p)}
   </url>"""
         for p in PAGES
     )
@@ -1869,10 +2094,10 @@ OLD_REDIRECTS = [
     ("/spa-hamont-achel", "/"),
     ("/spa-belgie", "/"),
     ("/spa-vlaanderen", "/"),
-    ("/spa-budel", "/"),
+    ("/spa-budel", "/privesauna-weert-eindhoven"),
     ("/privesauna-belgie", "/"),
     ("/privesauna-vlaanderen", "/"),
-    ("/privesauna-budel", "/"),
+    ("/privesauna-budel", "/privesauna-weert-eindhoven"),
     ("/index.php/reserveren", "/reserveren"),
     ("/index.php/impressie", "/privesauna-wellness-impressie"),
     ("/privacy-verklaring", "/privacybeleid"),
@@ -1917,23 +2142,148 @@ def build_redirects():
 
 
 def build_headers():
-    """_headers voor Cloudflare (AMAS-6, 24/11/2026): browsercache.
+    """_headers voor Cloudflare (AMAS-6, 24/11/2026): beveiliging en browsercache.
 
+    /* geldt voor elk adres; Cloudflare voegt die headers samen met de
+    specifieke regels eronder (TECH-02). Geen payment=() in de
+    Permissions-Policy: de iframe op /reserveren heeft allow="payment". Nog
+    geen X-Frame-Options en geen Content-Security-Policy: die moeten eerst
+    apart getest worden (boekingssysteem, lettertypes, reviews).
     Foto's en favicons 30 dagen: hun namen hebben geen hash, dus wie een foto
-    vervangt, geeft ze een nieuwe naam. CSS en JS 1 dag. HTML houdt de
-    standaard van Cloudflare (altijd opnieuw nakijken). Niet in .assetsignore
-    zetten: Cloudflare leest het bestand en serveert het zelf niet.
+    vervangt, geeft ze een nieuwe naam. CSS en JS een jaar (immutable): de
+    links hebben ?v=ASSET_V, een nieuwe versie heeft dus een nieuwe URL
+    (TECH-07). HTML houdt de standaard van Cloudflare (altijd opnieuw
+    nakijken). Niet in .assetsignore zetten: Cloudflare leest het bestand en
+    serveert het zelf niet.
     """
     lang = "public, max-age=2592000"
-    dag = "public, max-age=86400"
+    jaar = "public, max-age=31536000, immutable"
     regels = [("/assets/*", lang)]
     regels += [(f"/{n}", lang) for n in
                ("favicon.ico", "favicon-48.png", "favicon-192.png", "apple-touch-icon.png")]
-    regels += [("/styles.css", dag), ("/scripts.js", dag)]
-    lines = ["# Gegenereerd door build.py: niet met de hand aanpassen."]
+    regels += [("/styles.css", jaar), ("/scripts.js", jaar)]
+    lines = [
+        "# Gegenereerd door build.py: niet met de hand aanpassen.",
+        "/*",
+        "  Strict-Transport-Security: max-age=31536000",
+        "  X-Content-Type-Options: nosniff",
+        "  Referrer-Policy: strict-origin-when-cross-origin",
+        "  Permissions-Policy: camera=(), microphone=(), geolocation=()",
+    ]
     for pad, waarde in regels:
         lines += [pad, f"  Cache-Control: {waarde}"]
+    # De 404-pagina is ook rechtstreeks bereikbaar op /404 (status 200):
+    # ook via de header niet indexeren (TECH-05).
+    lines += ["/404", "  X-Robots-Tag: noindex"]
     (ROOT / "_headers").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def build_llms():
+    """llms.txt (AI-05): korte samenvatting voor AI-zoekmachines. Alleen
+    gegevens die al in dit bestand staan; deals alleen met een link, zonder
+    prijs (ze lopen af). Publiek: niet in .assetsignore zetten."""
+    def regels(lijst):
+        return [f"- {a['name']}: {a['time']}, €{a['price']}" for a in lijst]
+    links = [
+        f"- [Prijslijst]({SITE}/prijslijst): alle arrangementen en prijzen",
+        f"- [Arrangementen]({SITE}/arrangementen): wellness, overnachting en extra's",
+    ]
+    if GIFTCARD_ID:
+        links.append(f"- [Cadeaubon]({SITE}/cadeaubon): een cadeaubon voor privéwellness of een overnachting")
+    links.append(f"- [Koninklijke deals]({SITE}/koninklijke-deals): de lopende acties, alleen te boeken via deze pagina")
+    if BLOG_LIVE:
+        links.append(f"- [Blog]({SITE}/blog): tips over privésauna en wellness")
+    links.append(f"- [Privésauna bij Pelt en Lommel]({SITE}/privesauna-pelt-lommel)")
+    links.append(f"- [Privésauna vanuit Nederland]({SITE}/privesauna-weert-eindhoven): bij Budel, Weert en Eindhoven")
+    links.append(f"- [Reserveren]({SITE}/reserveren): de online agenda")
+    tekst = "\n".join([
+        "# Amakhosi",
+        "",
+        "> Amakhosi Privésauna & Wellness in Hamont-Achel (Belgisch Limburg). "
+        "Koninklijk genieten, helemaal privé.",
+        "",
+        "Luxe privésauna en wellness met Finse sauna, stoombad, whirlpool voor twee, lounge met "
+        "sfeerhaard en overnachting in een aparte slaapsuite. Een arrangement is voor maximaal "
+        "2 personen. Amakhosi werkt op afspraak: kies je moment in de online agenda of bel.",
+        "",
+        "## Contact",
+        "",
+        "- Adres: Watertorenstraat 64, 3930 Hamont-Achel, België",
+        f"- Telefoon: {PHONE_DISPLAY}",
+        f"- E-mail: {EMAIL}",
+        f"- Website: {SITE}/",
+        "",
+        "## Wellness (privé)",
+        "",
+        *regels(WELLNESS),
+        "",
+        "## Overnachting",
+        "",
+        *regels(NACHT),
+        # Ontbijt: zelfde bedrag als in FAQ en vergelijkingstabel (€ 38)
+        "- Ontbijt voor twee: €38, alleen te boeken bij een overnachting",
+        "",
+        "## Pagina's",
+        "",
+        *links,
+        "",
+    ])
+    (ROOT / "llms.txt").write_text(tekst, encoding="utf-8")
+
+
+INDEXNOW_KEY = "190b1858d0c348f7b973c446107c3d14"
+
+
+def indexnow(alles=False, droog=False):
+    """IndexNow-ping (TECH-04): alleen uitvoeren ná een live deploy.
+
+    Leest sitemap.xml en meldt de adressen met lastmod van vandaag (of alle
+    adressen met --indexnow-alles) aan Bing, Yandex, Seznam en Naver.
+    Met --dry-run wordt de lijst alleen getoond, zonder ping.
+    """
+    xml = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
+    vandaag = date.today().isoformat()
+    urls = [loc for loc, lastmod in re.findall(
+        r"<loc>([^<]+)</loc>\s*<lastmod>([^<]+)</lastmod>", xml)
+        if alles or lastmod == vandaag]
+    if not urls:
+        print(f"IndexNow: geen adressen met lastmod {vandaag} in sitemap.xml, niets te melden.")
+        return
+    data = {
+        "host": "amakhosi.be",
+        "key": INDEXNOW_KEY,
+        "keyLocation": f"{SITE}/{INDEXNOW_KEY}.txt",
+        "urlList": urls,
+    }
+    print("IndexNow: " + str(len(urls)) + " adres(sen):\n  " + "\n  ".join(urls))
+    if droog:
+        print("IndexNow: --dry-run, er is niets verstuurd.")
+        return
+    req = urllib.request.Request(
+        "https://api.indexnow.org/indexnow",
+        data=json.dumps(data).encode("utf-8"),
+        headers={"Content-Type": "application/json; charset=utf-8"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            print("IndexNow: status", r.status)
+    except urllib.error.HTTPError as e:
+        print("IndexNow: status", e.code, e.reason)
+        sys.exit(1)
+
+
+HELP = """Gebruik: python build.py [optie]
+
+  (geen optie)          bouwt de site (zo publiceren)
+  --voorbeeld           bouwt ook blogartikels met een latere datum (alleen nakijken)
+  --datum=JJJJ-MM-DD    bouwt alsof het die dag is (alleen nakijken)
+  --indexnow            pingt IndexNow met de adressen uit sitemap.xml met lastmod van
+                        vandaag. Alleen na een live deploy; bouwt niets.
+  --indexnow-alles      idem, met alle adressen uit sitemap.xml
+  --dry-run             samen met --indexnow(-alles): toont de lijst, verstuurt niets
+  --help                deze uitleg
+"""
 
 
 def clean_blog():
@@ -1958,6 +2308,14 @@ def clean_blog():
 
 
 if __name__ == "__main__":
+    if "--help" in sys.argv[1:] or "-h" in sys.argv[1:]:
+        print(HELP)
+        sys.exit(0)
+    if "--indexnow" in sys.argv[1:] or "--indexnow-alles" in sys.argv[1:]:
+        # Geen build: de ping hoort na de deploy, met de sitemap die live staat.
+        indexnow(alles="--indexnow-alles" in sys.argv[1:], droog="--dry-run" in sys.argv[1:])
+        sys.exit(0)
+    FAQ_SCHEMA_OWNER.update(faq_schema_owner())
     for p in PAGES:
         BUILT_LASTMOD[p["key"]] = changed_on(p["out"], build_page(p))
         print("gebouwd:", p["out"])
@@ -1970,6 +2328,8 @@ if __name__ == "__main__":
     print("gebouwd: 404.html")
     build_headers()
     print("gebouwd: _headers")
+    build_llms()
+    print("gebouwd: llms.txt")
     later = [a for a in BLOG if a["slug"] not in BLOG_SLUGS_LIVE]
     print(f"blog: {len(BLOG_LIVE)} gepubliceerd" + (", later: " + ", ".join(
         f'{a["slug"]} ({a["date"]})' for a in later) if later else ""))

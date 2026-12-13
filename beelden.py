@@ -5,12 +5,15 @@ Maakt de verkleinde foto's van de site (SEO-plan A15, 12/11/2026).
     python beelden.py                maakt de versies die nog ontbreken
     python beelden.py --opnieuw      maakt alles opnieuw
     python beelden.py --cache=<map>  bewaart de originelen in die map
+    python beelden.py --alleen-blogcrops  alleen de uitsneden van de blogbeelden
 
 Voor elke foto in FOTOS (build.py) haalt het script het origineel uit de
 mediabibliotheek (MEDIA) en maakt het in assets/foto/:
 - <naam>-<breedte>.webp voor elke breedte uit foto_breedtes() (srcset);
 - <naam>-<breedte>.jpg van ongeveer 1200 px breed voor og:image (delen op
-  sociale media), alleen voor het hoofdbeeld van een pagina of artikel.
+  sociale media), alleen voor het hoofdbeeld van een pagina of artikel;
+- <naam>-<breedte>x<hoogte>.jpg: center-crops in 16:9, 4:3 en 1:1
+  (BLOG_CROPS) van de blogbeelden, voor BlogPosting.image in de JSON-LD.
 
 Daarna: python build.py. Nodig: Python 3 met Pillow (pip install Pillow).
 build.py zelf heeft Pillow niet nodig: het kijkt alleen welke bestanden er in
@@ -35,6 +38,13 @@ import build  # noqa: E402  (FOTOS, breedtes en bestandsnamen: één bron)
 WEBP_KWALITEIT = 85
 WEBP_KWALITEIT_LOGO = 90
 JPEG_KWALITEIT = 84
+# Uitzonderingen: foto's met veel fijne textuur die bij 85 twee tot vier keer
+# zwaarder uitvallen dan de rest (inloopdouche, mozaïek van het stoombad).
+# Op 100% nagekeken: bij 78 geen zichtbaar verschil.
+KWALITEIT_PER_FOTO = {
+    "6a846eb2d1abe28fc956684b.jpg": 78,  # amakhosi-inloopdouche
+    "6a84993a62d4d706d41100e9.jpg": 78,  # amakhosi-stoombad-mozaiek
+}
 
 
 def origineel(f, cache):
@@ -92,11 +102,30 @@ def maak(f, cache, opnieuw):
             klein = im.resize(maat, Image.LANCZOS)
         out = build.FOTO_DIR / build.foto_bestand(f, b, ext)
         if ext == "webp":
-            q = WEBP_KWALITEIT_LOGO if alpha else WEBP_KWALITEIT
+            q = WEBP_KWALITEIT_LOGO if alpha else KWALITEIT_PER_FOTO.get(f, WEBP_KWALITEIT)
             klein.save(out, "WEBP", quality=q, method=6, **extra)
         else:
             klein.convert("RGB").save(out, "JPEG", quality=JPEG_KWALITEIT, optimize=True,
                                       progressive=True, **extra)
+        gemaakt.append((out.name, out.stat().st_size))
+    return gemaakt
+
+
+def maak_crops(f, cache, opnieuw):
+    """Center-crops van een blogbeeld (BLOG_CROPS), als JPEG."""
+    todo = [(w, h) for w, h in build.BLOG_CROPS
+            if opnieuw or not (build.FOTO_DIR / build.foto_crop_bestand(f, w, h)).is_file()]
+    if not todo:
+        return []
+    with Image.open(origineel(f, cache)) as bron:
+        icc = profiel(bron)
+        im = ImageOps.exif_transpose(bron).convert("RGB")
+    extra = {"icc_profile": icc} if icc else {}
+    gemaakt = []
+    for w, h in todo:
+        klein = ImageOps.fit(im, (w, h), Image.LANCZOS, centering=(0.5, 0.5))
+        out = build.FOTO_DIR / build.foto_crop_bestand(f, w, h)
+        klein.save(out, "JPEG", quality=JPEG_KWALITEIT, optimize=True, progressive=True, **extra)
         gemaakt.append((out.name, out.stat().st_size))
     return gemaakt
 
@@ -108,12 +137,18 @@ def main():
     cache.mkdir(parents=True, exist_ok=True)
     build.FOTO_DIR.mkdir(parents=True, exist_ok=True)
     totaal = 0
+    alleen_crops = "--alleen-blogcrops" in sys.argv[1:]
     for f in build.FOTOS:
-        for naam, grootte in maak(f, cache, opnieuw):
+        stuks = [] if alleen_crops else maak(f, cache, opnieuw)
+        if f in build.blog_crop_fotos():
+            stuks += maak_crops(f, cache, opnieuw)
+        for naam, grootte in stuks:
             totaal += 1
             print(f"gemaakt: assets/foto/{naam} ({grootte // 1024} KB)")
     # Bestanden in assets/foto/ die bij geen enkele foto meer horen
     verwacht = {build.foto_bestand(f, b, ext) for f in build.FOTOS for b, ext in doelen(f)}
+    verwacht |= {build.foto_crop_bestand(f, w, h) for f in build.blog_crop_fotos() if f in build.FOTOS
+                 for w, h in build.BLOG_CROPS}
     over = sorted(p.name for p in build.FOTO_DIR.iterdir() if p.name not in verwacht)
     if over:
         print("LET OP: niet meer gebruikt in assets/foto/:", ", ".join(over))

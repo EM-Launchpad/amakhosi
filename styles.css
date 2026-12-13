@@ -3436,8 +3436,9 @@ html:has(.amk-booking) { scroll-padding-top: var(--amk-booking-top); }
   margin-top: 12px;
 }
 
-.amk-footer h2 {
+.amk-footer__title {
   margin-bottom: 16px;
+  line-height: 1.12;
   font-family: var(--amk-font-body);
   font-size: 0.74rem;
   font-weight: 800;
@@ -3484,13 +3485,22 @@ html:has(.amk-booking) { scroll-padding-top: var(--amk-booking-top); }
 }
 
 .amk-footer__bottom a { color: var(--amk-gold-logo); }
+.amk-footer__bottom span > a[href*="emlaunchpad.com"] { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 
 .amk-totop {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 8px;
   font-weight: 700;
   color: var(--amk-text);
+}
+
+/* Grotere tikzone (minstens 44 px hoog) zonder dat de footer verschuift */
+.amk-totop::after {
+  content: "";
+  position: absolute;
+  inset: -11px -4px;
 }
 
 .amk-totop .amk-icon {
@@ -3504,6 +3514,11 @@ html:has(.amk-booking) { scroll-padding-top: var(--amk-booking-top); }
 /* ==========================================================================
    22. MOBIELE CTA-BALK
    ========================================================================== */
+/* Een gefocust element mag niet achter de vaste balk verdwijnen */
+@media (max-width: 999.98px) {
+  html { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+}
+
 .amk-mobilebar {
   position: fixed;
   inset: auto 0 0 0;
