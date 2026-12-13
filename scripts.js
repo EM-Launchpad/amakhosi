@@ -465,14 +465,10 @@
           tab.setAttribute('tabindex', selected ? '0' : '-1');
           if (!panel) return;
           panel.hidden = !selected;
+          // De kaarten meteen tonen, zonder de inloopanimatie opnieuw te
+          // starten: in Safari (Mac) liet die herstart de kaarten knipperen.
           if (selected) {
-            var kids = $$('[data-amk-reveal]', panel);
-            kids.forEach(function (el) { el.classList.remove('is-visible'); });
-            window.requestAnimationFrame(function () {
-              window.requestAnimationFrame(function () {
-                kids.forEach(function (el) { el.classList.add('is-visible'); });
-              });
-            });
+            $$('[data-amk-reveal]', panel).forEach(function (el) { el.classList.add('is-visible'); });
           }
         });
         tablist.setAttribute('data-active', String(index));

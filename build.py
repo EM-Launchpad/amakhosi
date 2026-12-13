@@ -108,6 +108,7 @@ NAV = [
     ("arrangementen", "/arrangementen", "Arrangementen"),
     ("prijslijst", "/prijslijst", "Prijslijst"),
     ("deals", "/koninklijke-deals", "Koninklijke deals"),
+    ("blog", "/blog", "Blog"),
 ]
 
 # --------------------------------------------------------------------------
@@ -503,8 +504,8 @@ BLOG = [
         h1="Een wellness cadeaubon voor 2: zo kies en geef je het juiste cadeau",
         crumb="Cadeaubon voor twee", eyebrow="Cadeau",
         date="2026-11-20", modified="2026-11-20",
-        image=("6a84993996d2b224d38ad40e.jpg", 2560, 1677),
-        image_alt="Gekoelde champagne met twee glazen bij de sfeerhaard van Amakhosi",
+        image=("6a8435f545dbba232fa5362a.jpg", 2048, 1365),
+        image_alt="Finse sauna met sfeerverlichting onder de banken bij Amakhosi",
         excerpt="Tijd samen cadeau doen: zo kies, bestel en geef je een wellness cadeaubon van Amakhosi, van 3 uur privéwellness tot een overnachting.",
         related=["kerstcadeau-voor-je-ouders", "privesauna-in-de-winter", "privesauna-met-overnachting-limburg"],
         slot="cadeaubon",
