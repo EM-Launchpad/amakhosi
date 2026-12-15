@@ -473,6 +473,18 @@ BLOG_AUTHOR_NAME = "Connie"
 BLOG_AUTHOR_LABEL = "je gastvrouw Connie"
 BLOG = [
     dict(
+        slug="verjaardag-of-trouwdag-vieren-in-privewellness",
+        title="Privéwellness voor je verjaardag of trouwdag | Amakhosi",
+        description="Je verjaardag of trouwdag vieren in een privéwellness in Hamont-Achel: sauna en whirlpool voor jullie twee, met champagne (€ 60) of romantisch pakket.",
+        h1="Je verjaardag of trouwdag vieren in je eigen privéwellness",
+        crumb="Verjaardag of trouwdag", eyebrow="Samen vieren",
+        date="2026-12-15", modified="2026-12-15",
+        image=("6a84993bd1abe28fc98f8e6d.jpg", 2560, 1707),
+        image_alt="Ronde whirlpool met warme oranje verlichting en de sfeerhaard van Amakhosi",
+        excerpt="Je verjaardag of trouwdag vieren met z'n tweeën: sauna, stoombad en whirlpool voor jullie alleen, met champagne, rozenblaadjes of een luxe plank.",
+        related=["eten-en-drinken-in-je-privewellness", "privesauna-met-overnachting-limburg", "privesauna-met-jacuzzi"],
+    ),
+    dict(
         slug="eten-en-drinken-in-je-privewellness",
         title="Eten en drinken in je privéwellness | Amakhosi",
         description="Eten en drinken in je privéwellness in Hamont-Achel: gratis frisdrank, koffie en thee, en bij te boeken van tapasplank tot champagne (€ 60).",
@@ -623,6 +635,17 @@ FAQ["blog:eten-en-drinken-in-je-privewellness"] = [
      "Ja. Alle gerechten kunnen halal of vegetarisch bereid worden. Geef het door bij je reservatie, samen met eventuele allergieën."),
     ("Kan de champagne koud klaarstaan bij aankomst?",
      "Ja. De gekoelde fles champagne kan op verzoek koud geserveerd worden wanneer je aankomt."),
+]
+
+FAQ["blog:verjaardag-of-trouwdag-vieren-in-privewellness"] = [
+    ("Kan ik mijn verjaardag vieren in een privéwellness bij Amakhosi?",
+     "Ja. Tijdens je arrangement is de volledige wellness voor jullie twee alleen, met Finse sauna, stoombad en whirlpool. Je kiest zelf hoelang je blijft, van 3 uur (€ 169) tot een overnachting (vanaf € 335)."),
+    ("Wat zit er in het romantisch pakket?",
+     "Voor € 40 kies je tussen de ruimte versierd met rozenblaadjes en kaarsjes, of drie rode rozen met Belgische bonbons. Alles staat klaar vóór je aankomt."),
+    ("Kan de champagne klaarstaan als we aankomen?",
+     "Ja. Een gekoelde fles champagne kost € 60 en kan op verzoek koud geserveerd worden bij aankomst."),
+    ("Kan ik een verjaardag of trouwdag cadeau doen?",
+     "Ja, met een cadeaubon. De waarde van de bon is de prijs van het arrangement. Je betaalt online en de bon komt per mail met een unieke code. De ontvangers bellen of mailen daarna om een moment te kiezen."),
 ]
 
 
