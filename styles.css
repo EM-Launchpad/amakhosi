@@ -1485,6 +1485,31 @@ em .amk-w__i {
 
 .amk-intro__video.is-playing { opacity: 1; }
 
+/* Geluid aan/uit: verschijnt pas als de video speelt */
+.amk-intro__sound {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--amk-line-strong);
+  border-radius: 999px;
+  background: rgba(20, 0, 0, 0.78);
+  color: var(--amk-text);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color var(--amk-speed), color var(--amk-speed);
+}
+
+.amk-intro__sound[hidden] { display: none; }
+.amk-intro__sound:hover,
+.amk-intro__sound[data-on="true"] { border-color: var(--amk-sun-2); color: var(--amk-sun-2); }
+
 .amk-intro__small {
   position: absolute;
   right: 0;
@@ -1803,7 +1828,17 @@ em .amk-w__i {
 }
 
 .amk-prices[hidden] { display: none; }
-.amk-prices .amk-price { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+
+/* Kaarten onder de tabs blijven plat (geen 3D-tilt en geen meebewegend licht):
+   die lagen konden in Safari op de Mac blijven knipperen na het wisselen van tab. */
+[role="tabpanel"] .amk-price { transform: none; isolation: auto; }
+[role="tabpanel"] .amk-price::before { content: none; }
+
+/* Doorlopende animaties buiten beeld stilzetten (scripts.js, deel 10b) */
+.is-offscreen,
+.is-offscreen *,
+.is-offscreen *::before,
+.is-offscreen *::after { animation-play-state: paused !important; }
 
 .amk-prices--two {
   max-width: 840px;

@@ -1500,8 +1500,8 @@ def nav_links(current):
 def menu_links(current):
     items = []
     gift = [("cadeaubon", "/cadeaubon", "Cadeaubon")] if GIFTCARD_ID else []
-    blog = [("blog", "/blog", "Blog")] if BLOG_LIVE else []
-    all_links = NAV + gift + blog + [("reserveren", "/reserveren", "Reserveren")]
+    # Blog zit al in NAV: hier niet nog eens toevoegen
+    all_links = NAV + gift + [("reserveren", "/reserveren", "Reserveren")]
     for i, (key, url, label) in enumerate(all_links, start=1):
         is_cur = key == current or (key == "blog" and current.startswith("blog"))
         cur = ' aria-current="page"' if is_cur else ""

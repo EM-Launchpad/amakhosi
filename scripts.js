@@ -342,6 +342,8 @@
        ------------------------------------------------------------------ */
     if (finePointer && !reduceMotion) {
       $$('[data-amk-tilt], .amk-spot, .amk-tile').forEach(function (card) {
+        // Kaarten onder de tabs blijven plat: zie styles.css bij .amk-prices
+        if (card.closest('[role="tabpanel"]')) return;
         var max = parseFloat(card.getAttribute('data-amk-tilt')) || 0;
         var raf = null;
 
@@ -419,6 +421,18 @@
           });
         });
       });
+    }
+
+    /* ------------------------------------------------------------------
+       10b. Doorlopende animaties (sintels, zon, lichtband) pauzeren buiten beeld
+       ------------------------------------------------------------------ */
+    if (!reduceMotion && 'IntersectionObserver' in window) {
+      var aio = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          entry.target.classList.toggle('is-offscreen', !entry.isIntersecting);
+        });
+      }, { rootMargin: '100px 0px' });
+      $$('.amk-hero, .amk-bandwrap, .amk-section').forEach(function (el) { aio.observe(el); });
     }
 
     /* ------------------------------------------------------------------
@@ -768,6 +782,7 @@
        ------------------------------------------------------------------ */
     var archVideo = doc.querySelector('[data-amk-arch-video]');
     var saveData = !!(navigator.connection && navigator.connection.saveData);
+    var archSound = doc.querySelector('[data-amk-arch-sound]');
     if (archVideo && !reduceMotion && !saveData && window.fetch && window.URL && URL.createObjectURL &&
         'IntersectionObserver' in window) {
       var archLoaded = false;
@@ -786,6 +801,7 @@
           .then(function (blob) {
             archVideo.addEventListener('playing', function () {
               archVideo.classList.add('is-playing');
+              if (archSound) archSound.hidden = false;
             });
             archVideo.muted = true;
             archVideo.src = URL.createObjectURL(blob);
@@ -793,6 +809,19 @@
           })
           .catch(function () {});
       };
+      // Een browser start een video met geluid nooit vanzelf: de bezoeker kiest.
+      // Bij het aanzetten begint de video opnieuw, zodat het geluid vooraan start.
+      if (archSound) {
+        archSound.addEventListener('click', function () {
+          var on = archVideo.muted;
+          archVideo.muted = !on;
+          if (on) archVideo.currentTime = 0;
+          archSound.setAttribute('data-on', on ? 'true' : 'false');
+          archSound.querySelector('span').textContent = on ? 'Geluid uit' : 'Geluid aan';
+          archSound.querySelector('use').setAttribute('href', on ? '#amk-i-sound' : '#amk-i-mute');
+          playArchVideo();
+        });
+      }
       new IntersectionObserver(function (entries) {
         entries.forEach(function (entry) {
           if (entry.isIntersecting && !archLoaded) loadArchVideo();
