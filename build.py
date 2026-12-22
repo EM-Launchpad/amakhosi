@@ -473,6 +473,18 @@ BLOG_AUTHOR_NAME = "Connie"
 BLOG_AUTHOR_LABEL = "je gastvrouw Connie"
 BLOG = [
     dict(
+        slug="wat-is-een-privesauna",
+        title="Wat is een privésauna en hoe werkt het? | Amakhosi",
+        description="Wat is een privésauna? Een volledige wellness met sauna, stoombad en whirlpool voor jullie alleen. Zo werkt het in Hamont-Achel, vanaf € 169.",
+        h1="Wat is een privésauna en hoe werkt het?",
+        crumb="Wat is een privésauna", eyebrow="Wellness",
+        date="2026-12-22", modified="2026-12-22",
+        image=("6a8435f545dbba232fa5362a.jpg", 2048, 1365),
+        image_alt="Finse sauna met sfeerverlichting onder de banken bij Amakhosi",
+        excerpt="Wat is een privésauna en hoe werkt het? Van reserveren tot nagenieten: zo verloopt een bezoek aan je eigen wellness bij Amakhosi in Hamont-Achel.",
+        related=["privesauna-met-jacuzzi", "privesauna-met-overnachting-limburg", "eten-en-drinken-in-je-privewellness"],
+    ),
+    dict(
         slug="verjaardag-of-trouwdag-vieren-in-privewellness",
         title="Privéwellness voor je verjaardag of trouwdag | Amakhosi",
         description="Je verjaardag of trouwdag vieren in een privéwellness in Hamont-Achel: sauna en whirlpool voor jullie twee, met champagne (€ 60) of romantisch pakket.",
@@ -646,6 +658,17 @@ FAQ["blog:verjaardag-of-trouwdag-vieren-in-privewellness"] = [
      "Ja. Een gekoelde fles champagne kost € 60 en kan op verzoek koud geserveerd worden bij aankomst."),
     ("Kan ik een verjaardag of trouwdag cadeau doen?",
      "Ja, met een cadeaubon. De waarde van de bon is de prijs van het arrangement. Je betaalt online en de bon komt per mail met een unieke code. De ontvangers bellen of mailen daarna om een moment te kiezen."),
+]
+
+FAQ["blog:wat-is-een-privesauna"] = [
+    ("Wat is een privésauna?",
+     "Een privésauna is een wellness die je voor een vast aantal uren of een nacht voor jezelf hebt. Bij Amakhosi zijn er tijdens je arrangement geen gedeelde ruimtes en geen andere gasten: de Finse sauna, het stoombad, de whirlpool, de inloopdouche en de lounge zijn van jullie alleen."),
+    ("Hoe reserveer ik een privésauna?",
+     "Amakhosi werkt op afspraak. Kies je arrangement, extra's, datum en tijdstip in de online agenda, of bel naar +32 (0)469 217 550. Reserveer je online, dan betaal je meteen bij het reserveren en krijg je een bevestiging per e-mail."),
+    ("Wat kost een privésauna bij Amakhosi?",
+     "Privéwellness kost € 169 voor 3 uur, € 199 voor 4 uur, € 239 voor 5 uur of € 279 voor 6 uur. Een overnachting kost € 335 (van 20:00 tot 10:00) of € 399 (van 20:00 tot 12:00)."),
+    ("Wat neem ik mee naar een privésauna?",
+     "Bijna niets. Badjassen en handdoeken liggen voor je klaar, net als douchegel en shampoo. Frisdrank, koffie en thee zijn gratis tijdens je verblijf."),
 ]
 
 
