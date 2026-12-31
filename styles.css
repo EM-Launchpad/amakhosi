@@ -4418,3 +4418,32 @@ html:has(.amk-booking) { scroll-padding-top: var(--amk-booking-top); }
   .amk-nav__links a { padding-inline: 10px; font-size: 0.86rem; }
   .amk-nav__phone-num { display: none; }
 }
+
+/* Safari op de Mac (klasse .amk-safari op <html>, zie scripts.js).
+   Daar bleef de pagina knipperen na het wisselen van tab bij de arrangementen.
+   Daarom hier geen eindeloze animaties, geen vervaagde vaste balk en een
+   tabblok zonder clip-path, verschuiving of overgang. */
+@media (hover: hover) and (pointer: fine) {
+  .amk-safari .amk *,
+  .amk-safari .amk *::before,
+  .amk-safari .amk *::after,
+  .amk-safari .amk-fab::after { animation-iteration-count: 1 !important; }
+  .amk-safari .amk-btn--shine::after { animation: none; }
+  .amk-safari .amk-embers { display: none; }
+
+  .amk-safari .amk-header.is-scrolled .amk-nav {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: rgba(20, 0, 0, 0.96);
+  }
+
+  .amk-safari .amk-tabs__indicator { transition: none; }
+  .amk-safari .amk-tabs__wrap[data-amk-reveal],
+  .amk-safari [role="tabpanel"] > [data-amk-reveal] {
+    opacity: 1;
+    translate: none;
+    scale: none;
+    clip-path: none;
+    transition: none;
+  }
+}

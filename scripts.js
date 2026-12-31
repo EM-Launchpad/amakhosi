@@ -31,6 +31,8 @@
   var doc = document;
   var root = doc.documentElement;
   root.classList.add('amk-js');
+  // Safari krijgt een rustigere versie zonder eindeloze animaties: zie onderaan styles.css
+  if (/^Apple/.test(navigator.vendor || '')) root.classList.add('amk-safari');
 
   var mq = function (q) { return window.matchMedia ? window.matchMedia(q).matches : false; };
   var reduceMotion = mq('(prefers-reduced-motion: reduce)');
