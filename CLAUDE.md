@@ -32,9 +32,11 @@ tokens of wachtwoorden). Interne kennis staat buiten de repo, in de instructies 
 
 ## Werkwijze
 1. Werk op een eigen branch en open een pull request naar `claude/stoic-planck-vzyg5j`. Merge alleen op vraag van
-   de beheerder bij EM Launchpad: een merge zet het meteen live.
+   de beheerder bij EM Launchpad: een merge zet het meteen live. Uitzondering (31/12/2026, beslist door de beheerder):
+   de wekelijkse blogroutine merget haar eigen pull request `blog/<slug>` zelf, zodra al haar controles en de
+   Cloudflare-build geslaagd zijn.
 2. Er loopt een blogroutine die artikels voorstelt via branches `blog/...`. Haal eerst de laatste productiebranch op
-   en raak geen artikels van een andere branch aan.
+   en raak geen artikels van een andere branch aan. Een zin waarover twijfel bestaat, laat ze weg.
 3. Test voor je oplevert: desktop (1440 px) en gsm (375 en 320 px), geen horizontale scroll, geen JavaScript-fouten,
    alle foto's laden. Animaties enkel met `transform`/`opacity` en uit bij `prefers-reduced-motion`.
 4. Na de merge: de live site nakijken (de nieuwe versie in de live HTML) voor je zegt dat het klaar is.
